@@ -19,7 +19,7 @@ button,.btn{font:700 17px/1.2 "PingFang HK","PingFang SC","Noto Sans HK","Noto S
 .main{background:var(--gold);color:#2b1503;width:100%;min-height:58px;font-size:19px}.plain{background:none;color:var(--gold);padding-inline:6px}
 button:disabled{opacity:.45}button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 a{color:var(--gold)}input[type=range]{width:100%;accent-color:var(--gold);height:44px;margin:0}
-textarea,input[type=text]{width:100%;font:16px/1.6 "PingFang HK","PingFang SC","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea,input[type=text],input[type=url]{width:100%;font:16px/1.6 "PingFang HK","PingFang SC","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px}
 section{max-width:720px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 [hidden]{display:none!important}.row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -42,7 +42,7 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:14px}header h1{fle
 <p style="margin-top:10px"><small>首歌只會留喺你部機，我唔會錄低你把聲，亦唔會上傳。要有 MP3、M4A 或者 WAV 檔（Apple Music 下載嘅有版權鎖，用唔到）。</small></p>
 <div id="link">
   <h2>得條連結</h2>
-  <div class="row"><input type="url" id="url" class="grow" placeholder="YouTube 或者 Spotify 連結" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="貼歌嘅連結"><button id="grab">攞歌</button></div>
+  <div class="row"><input type="url" id="url" class="grow" placeholder="YouTube 或者 Spotify 連結" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="貼歌嘅連結"><button id="grab">認歌</button></div>
   <p id="linkMsg" class="msg" role="status"></p><div id="linkHits"></div>
   <p><small>兩個平台都唔會畀聲音檔落嚟，所以貼連結會幫你搵到<strong>歌名同歌詞</strong>。有歌詞之後，你放首歌嘅檔案入嚟就會自動套上去。想一條連結直接唱，就要自己開個小伺服器（見說明）。</small></p>
   <div class="row" style="margin-top:6px"><input type="url" id="srv" class="grow" placeholder="自己伺服器網址，冇就留空" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="伺服器網址"><button id="saveSrv">記住</button></div>
