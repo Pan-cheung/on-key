@@ -38,15 +38,25 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:14px}header h1{fle
 <header><h1>啱 Key</h1></header>
 <canvas id="show" aria-label="示範：歌詞放喺音階條上面，唱啱變綠，唱錯變紅"></canvas>
 <p>放一首歌入嚟，跟住音階條唱。唱啱係綠色，走音係紅色，仲會話你高咗定低咗幾多。</p>
-<label class="btn main" for="pick">揀首歌</label><input type="file" id="pick" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac">
+<style>
+#find1{position:relative;margin-bottom:16px}#name{min-height:58px;font-size:18px}
+#drop{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:min(62vh,460px);box-shadow:0 14px 34px #0009}
+#drop button{width:100%;background:none;border-radius:0;border-bottom:1px solid var(--line);justify-content:flex-start;text-align:left;padding:8px 10px;gap:12px;min-height:64px}#drop button:last-of-type{border:0}#drop button:hover,#drop button:focus-visible{background:var(--line)}
+#drop img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:var(--deep)}#drop b{font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#drop small{display:block}#drop p{margin:0;padding:12px;color:var(--gold)}
+details{border-top:1px solid var(--line);margin-top:22px;padding-top:8px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gold);font-weight:700}
+</style>
+<div id="find1"><input type="text" id="name" placeholder="打歌名搵歌，例如 歌名 歌手" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="打歌名搵歌" aria-controls="drop"><div id="drop" hidden></div></div>
+<label class="btn main" for="pick">揀首歌檔案</label><input type="file" id="pick" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac">
 <p style="margin-top:10px"><small>首歌只會留喺你部機，我唔會錄低你把聲，亦唔會上傳。要有 MP3、M4A 或者 WAV 檔（Apple Music 下載嘅有版權鎖，用唔到）。</small></p>
-<div id="link">
-  <h2>得條連結</h2>
+<details><summary>YouTube 搜尋設定</summary>
+<p><small>要一條免費嘅 YouTube API key，打歌名先會彈出 YouTube 影片。條 key 只會存喺呢部機。未有嘅話，會先列出歌詞庫嘅歌。</small></p>
+<div class="row"><input type="text" id="ytkey" class="grow" placeholder="貼 API key" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="YouTube API key"><button id="saveKey">記住</button></div><p id="keyMsg" class="msg" role="status"></p></details>
+<details><summary>已經有連結？貼喺度</summary><div id="link" style="border:0;margin:0;padding:0">
   <div class="row"><input type="url" id="url" class="grow" placeholder="YouTube 或者 Spotify 連結" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="貼歌嘅連結"><button id="grab">認歌</button></div>
   <p id="linkMsg" class="msg" role="status"></p><div id="linkHits"></div>
   <p><small>兩個平台都唔會畀聲音檔落嚟，所以貼連結會幫你搵到<strong>歌名同歌詞</strong>。有歌詞之後，你放首歌嘅檔案入嚟就會自動套上去。想一條連結直接唱，就要自己開個小伺服器（見說明）。</small></p>
   <div class="row" style="margin-top:6px"><input type="url" id="srv" class="grow" placeholder="自己伺服器網址，冇就留空" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="伺服器網址"><button id="saveSrv">記住</button></div>
-</div>
+</div></details>
 <button id="demo" style="width:100%;margin-top:18px">先試示範歌</button>
 <div id="songs" style="margin-top:26px"></div>
 </section>
@@ -56,6 +66,15 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:14px}header h1{fle
 <h2 id="busyName"></h2><div id="bar"><i></i></div><p id="busyText" role="status"></p>
 <p><small>唔好鎖屏或者轉去第二個 App，否則會停低。整好一次之後就會存底，下次即刻唱得。</small></p>
 <button id="cancel">取消</button>
+</section>
+
+<section id="watch" hidden>
+<style>#tube{margin:8px -18px 0;aspect-ratio:16/9;background:#000}#tube iframe{display:block;width:100%;height:100%;border:0}#wl{text-align:center;padding:18px 0 10px;min-height:178px}#wl p{margin:0;color:var(--dim);font-size:18px;line-height:1.5}#wl .on{color:var(--gold);font-size:28px;font-weight:900;line-height:1.35;margin:6px 0}#wt{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin-bottom:12px}#wv button{width:100%;margin-top:8px;justify-content:flex-start;text-align:left}#wv small{display:block}</style>
+<button class="plain" data-home>返去搵歌</button><div id="tube"></div><h2 id="wn" style="margin-top:12px;overflow-wrap:anywhere"></h2>
+<div id="wl"><p id="w0"></p><p id="w1" class="on"></p><p id="w2"></p></div>
+<div id="wt"><button id="wa">歌詞快啲</button><small id="wo"></small><button id="wb">歌詞慢啲</button></div>
+<label class="btn main" for="pick">有首歌檔案？開音階條同計分</label>
+<details><summary>歌詞唔啱？揀第二個版本</summary><div id="wv"></div></details>
 </section>
 
 <section id="ready" hidden>
@@ -109,7 +128,7 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:14px}header h1{fle
 <script src="dsp.js"></script>
 <script>
 {
-const $ = id => document.getElementById(id), views = ['home', 'busy', 'ready', 'play', 'result'];
+const $ = id => document.getElementById(id), views = ['home', 'busy', 'ready', 'play', 'result', 'watch'];
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('onkey.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('onkey.' + k, JSON.stringify(v)); } catch {} } };
 const flag = { get() { try { return sessionStorage.getItem('onkey.open'); } catch { return null; } }, set(v) { try { v ? sessionStorage.setItem('onkey.open', v) : sessionStorage.removeItem('onkey.open'); } catch {} } };
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -121,8 +140,8 @@ const LINK_SERVER = '';    // 起咗 server/ 入面嗰個小伺服器，就填�
 const LYRICS_PROXY = '';   // 連唔到 LRCLIB 先要，填代理網址，例如 'https://xxx.workers.dev/?u='
 const MAX_SEC = 420;       // 最長幾秒。電話記憶體有限，七分鐘最穩陣
 
-let song = null, songs = [], view = 'home', pending = null;
-function go(v) { view = v; for (const x of views) $(x).hidden = x !== v; if (v !== 'play') scrollTo(0, 0); if (v === 'home') { flag.set(null); list(); demoLoop(); } }
+let song = null, songs = [], view = 'home', pending = null, tube = null;
+function go(v) { view = v; if (v !== 'watch') try { tube && tube.pauseVideo && tube.pauseVideo(); } catch {} for (const x of views) $(x).hidden = x !== v; if (v !== 'play') scrollTo(0, 0); if (v === 'home') { flag.set(null); list(); demoLoop(); } }
 
 /* ---------- saved songs, on this device only ---------- */
 const mem = new Map(); let dbp = null;
@@ -282,6 +301,62 @@ async function find(auto) {
 }
 $('find').onclick = () => find(false);
 
+/* ---------- type a name, pick from a list ---------- */
+const plainText = t => new DOMParser().parseFromString(String(t || ''), 'text/html').documentElement.textContent;
+const isoSec = t => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
+const seenQ = new Map(); let nameNo = 0, nameT = 0, typing = false;
+async function youtube(q) {
+  const key = store.get('ytkey', ''); if (!key) throw new Error('nokey');
+  const get = async (path, o) => { const r = await fetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...o, key })), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(/quota|rateLimit/i.test(JSON.stringify(j)) ? 'quota' : 'key'); return j; };
+  const a = (await get('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 8, q })).items || []; if (!a.length) return [];
+  const d = {}; try { for (const v of (await get('videos', { part: 'contentDetails', id: a.map(x => x.id.videoId).join(',') })).items) d[v.id] = isoSec(v.contentDetails.duration); } catch {}
+  return a.map(x => ({ id: x.id.videoId, title: plainText(x.snippet.title), who: plainText(x.snippet.channelTitle), dur: d[x.id.videoId] || 0 }));
+}
+async function searchName(q) {
+  const me = ++nameNo, box = $('drop'), note = t => { const p = document.createElement('p'); p.textContent = t; return p; };
+  if (q.length < 2) { box.hidden = true; return; } box.hidden = false; box.replaceChildren(note('搵緊'));
+  let list = seenQ.get(q), why = '';
+  if (!list) { try { list = await youtube(q); seenQ.set(q, list); } catch (e) { why = e.message;
+    try { list = (await lrclib(q)).map(x => ({ hit: x, title: x.trackName, who: x.artistName, dur: +x.duration || 0 })); } catch { list = []; } } }
+  if (me !== nameNo) return; box.replaceChildren();
+  if (why === 'quota') box.append(note('今日 YouTube 搜尋次數用完，先列歌詞庫嘅歌。')); if (why === 'key') box.append(note('YouTube key 用唔到，檢查下設定。先列歌詞庫嘅歌。'));
+  for (const x of list) {
+    const b = document.createElement('button'), d = document.createElement('span'), t = document.createElement('b'), i = document.createElement('small'); t.textContent = x.title; i.textContent = [x.who, x.dur ? mmss(x.dur) : ''].filter(Boolean).join('，'); d.append(t, i);
+    if (x.id) { const g = document.createElement('img'); g.alt = ''; g.loading = 'lazy'; g.src = `https://i.ytimg.com/vi/${encodeURIComponent(x.id)}/mqdefault.jpg`; b.append(g); }
+    b.append(d); b.onclick = () => { box.hidden = true; $('name').blur(); x.id ? watch(x, q) : takeWords(x.hit); }; box.append(b);
+  }
+  if (!list.length) box.append(note('搵唔到，試下加埋歌手名。'));
+}
+const nameGo = wait => { clearTimeout(nameT); const q = $('name').value.trim(); nameT = setTimeout(() => searchName(q), wait); };
+$('name').addEventListener('compositionstart', () => typing = true); $('name').addEventListener('compositionend', () => { typing = false; nameGo(800); });
+$('name').oninput = () => { if (!typing) nameGo(800); }; $('name').onfocus = () => { if ($('drop').children.length && $('name').value.trim().length > 1) $('drop').hidden = false; };
+$('name').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nameGo(0); } if (e.key === 'Escape') $('drop').hidden = true; if (e.key === 'ArrowDown') { e.preventDefault(); $('drop').querySelector('button')?.focus(); } };
+$('drop').onkeydown = e => { const d = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key]; if (d) { e.preventDefault(); (document.activeElement[d] || $('name')).focus(); } if (e.key === 'Escape') { $('drop').hidden = true; $('name').focus(); } };
+document.addEventListener('pointerdown', e => { if (!$('find1').contains(e.target)) $('drop').hidden = true; });
+$('ytkey').value = store.get('ytkey', ''); $('saveKey').onclick = async () => { store.set('ytkey', $('ytkey').value.trim()); seenQ.clear(); $('keyMsg').textContent = $('ytkey').value.trim() ? '記住咗，去上面打歌名試下。' : '清走咗。'; };
+function takeWords(x) { pending = { name: `${x.trackName} ${x.artistName}`, text: x.syncedLyrics || x.plainLyrics || '', at: Date.now() }; $('name').value = pending.name; const b = $('drop'), p = document.createElement('p'); p.textContent = `攞到《${x.trackName}》嘅歌詞。撳下面「揀首歌檔案」放首歌，歌詞會自動套上去。`; b.replaceChildren(p); b.hidden = false; }
+
+/* ---------- the chosen video, in YouTube's own player, with timed lyrics below it ---------- */
+let V = null, api = null;
+const tubeApi = () => api ||= new Promise((ok, no) => { if (window.YT && window.YT.Player) return ok(); window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { api = null; no(new Error('yt')); }; document.head.append(s); });
+const lrcLines = t => { const o = []; for (const l of String(t || '').split(/\r?\n/)) { const w = l.replace(/\[[^\]]*\]/g, '').replace(/<[\d:.]+>/g, '').trim(); for (const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)) o.push([+m[1] * 60 + +m[2], w]); } return o.sort((a, b) => a[0] - b[0]); };
+async function watch(x, q) {
+  const me = V = { x, lines: [], off: store.get('off.' + x.id, 0) }; go('watch'); $('wn').textContent = x.title; $('wv').replaceChildren(); for (const k of ['w0', 'w1', 'w2']) $(k).textContent = ''; $('w1').textContent = '搵緊歌詞'; offText();
+  $('tube').replaceChildren(document.createElement('div'));
+  tubeApi().then(() => { if (V !== me) return; tube = new window.YT.Player($('tube').firstElementChild, { videoId: x.id, playerVars: { playsinline: 1, rel: 0 }, events: { onError: () => { $('w1').textContent = '呢條片唔畀喺外面播，返去揀第二條。'; me.lines = []; } } }); }).catch(() => { $('w1').textContent = '連唔到 YouTube 播放器。'; });
+  const inner = /[《「『]([^》」』]{1,40})[》」』]/.exec(x.title), all = new Map();
+  for (const s of new Set([q, inner && inner[1] + ' ' + q.replace(inner[1], '').trim(), tidy(x.title), inner && inner[1]].filter(Boolean).map(t => t.trim()))) { try { for (const h of await lrclib(s, x.dur)) all.set(h.id ?? h.trackName + h.duration, h); } catch {} if ([...all.values()].some(h => h.syncedLyrics && h.off < 15)) break; }
+  if (V !== me || view !== 'watch') return; const a = [...all.values()].sort((p, r) => (!p.syncedLyrics - !r.syncedLyrics) || p.off - r.off);
+  if (!a.length) { $('w1').textContent = '搵唔到呢首歌嘅歌詞'; return; } const use = h => { me.lines = lrcLines(h.syncedLyrics); me.last = -9; me.plain = !me.lines.length; $('w1').textContent = me.plain ? '呢個版本冇時間，跟唔到歌。' : ''; pending = { name: `${h.trackName} ${h.artistName}`, text: h.syncedLyrics || h.plainLyrics, at: Date.now() }; };
+  hits(a.slice(0, 8), $('wv'), use); use(a[0]); follow(me);
+}
+function follow(me) { if (V !== me || view !== 'watch') return; let t = 0; try { t = tube.getCurrentTime() || 0; } catch {}
+  if (me.lines.length) { let i = -1; while (i + 1 < me.lines.length && me.lines[i + 1][0] <= t - me.off + .15) i++; if (i !== me.last) { me.last = i; $('w0').textContent = me.lines[i - 1]?.[1] || ''; $('w1').textContent = i < 0 ? '♪' : me.lines[i][1] || '♪'; $('w2').textContent = me.lines[i + 1]?.[1] || ''; } }
+  setTimeout(() => follow(me), 100); }
+const offText = () => $('wo').textContent = V.off ? `${V.off > 0 ? '遲' : '早'} ${Math.abs(V.off).toFixed(1)} 秒` : '原本時間', nudge = d => { V.off = Math.round((V.off + d) * 10) / 10; store.set('off.' + V.x.id, V.off); V.last = -9; offText(); };
+$('wa').onclick = () => nudge(-.5); $('wb').onclick = () => nudge(.5);
+
 /* ---------- a Spotify or YouTube link ---------- */
 const YT = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:[^#]*&)?v=)([\w-]{11})/;
 const SP = /open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/;
@@ -328,7 +403,7 @@ $('grab').onclick = async () => {
     let t = { title: '', artist: '' };
     try { t = await oembed(l.url); } catch {}
     const name = tidy(t.title);
-    if (!name) { msg.textContent = '攞唔到歌名。你直接打歌名落去，再按「揀首歌」放檔案，我幫你搵歌詞。'; $('q').value = ''; return; }
+    if (!name) { msg.textContent = '攞唔到歌名。你直接打歌名落去，再按「揀首歌檔案」放檔案，我幫你搵歌詞。'; $('q').value = ''; return; }
     const a = splitTitle(name); if (!a.artist && t.artist) a.artist = tidy(t.artist);
     pending = { name: [a.title, a.artist].filter(Boolean).join(' '), text: '', at: Date.now(), url: l.url };
     msg.textContent = `《${a.title}》${a.artist ? '，' + a.artist : ''}。搵緊歌詞…`;
@@ -339,7 +414,7 @@ $('grab').onclick = async () => {
       hits(list, box, x => {
         pending.text = x.syncedLyrics || x.plainLyrics || ''; pending.name = `${x.trackName} ${x.artistName}`;
         $('q').value = pending.name; box.replaceChildren();
-        msg.textContent = '歌詞攞到手。跟住撳上面「揀首歌」，放你嗰首 MP3／M4A，歌詞會自動貼上音階條。';
+        msg.textContent = '歌詞攞到手。跟住撳上面「揀首歌檔案」，放你嗰首 MP3／M4A，歌詞會自動貼上音階條。';
       });
     } else msg.textContent = `搵唔到《${a.title}》嘅歌詞。可以自己貼，或者放咗歌之後再按「搵歌詞」。`;
     if (srv()) { msg.textContent = '搵緊首歌嘅聲音…'; try { await fromLink(l); } catch { msg.textContent = '伺服器攞唔到首歌嘅聲音，試下自己放檔案。'; } }
