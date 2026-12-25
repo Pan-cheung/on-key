@@ -1,0 +1,10 @@
+{
+  "name": "啱 Key 唱歌練習",
+  "short_name": "啱 Key",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#26101f",
+  "theme_color": "#26101f",
+  "orientation": "any",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
+}

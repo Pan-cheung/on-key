@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="utf-8"><title>啱 Key 唱歌</title>
+<meta name="description" content="唱歌練習：分開人聲同伴奏、音階條跟住首歌郁、歌詞自動搵、即時睇啱定錯、唱完有總分。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#26101f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="啱 Key">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#26101f;--deep:#1a0a15;--panel:#3a1a30;--line:#5c3350;--ink:#fff3e0;--dim:#d3b3c4;--gold:#ffc83d;--ok:#3fdc84;--bad:#ff5a52}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang HK","PingFang SC","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+h1{font-size:34px;line-height:1.1;font-weight:900;margin:0}h2{font-size:22px;line-height:1.25;font-weight:900;margin:0 0 6px}p{margin:0 0 12px}small{font-size:14px;color:var(--dim)}
+button,.btn{font:700 17px/1.2 "PingFang HK","PingFang SC","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:14px;min-height:48px;padding:12px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-align:center}
+.main{background:var(--gold);color:#2b1503;width:100%;min-height:58px;font-size:19px}.plain{background:none;color:var(--gold);padding-inline:6px}
+button:disabled{opacity:.45}button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--gold)}input[type=range]{width:100%;accent-color:var(--gold);height:44px;margin:0}
+textarea,input[type=text]{width:100%;font:16px/1.6 "PingFang HK","PingFang SC","Noto Sans HK","Noto Sans CJK HK","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:12px}
+section{max-width:720px;margin:auto;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+[hidden]{display:none!important}.row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<section id="home">
+<style>
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}header h1{flex:1}
+#show{display:block;width:calc(100% + 36px);margin:0 -18px 18px;height:min(44vh,360px);background:var(--deep)}
+.song{display:flex;align-items:center;border-top:1px solid var(--line)}.song button{background:none;border-radius:0;justify-content:flex-start;text-align:left;padding:12px 0}.song button:first-child{flex:1;display:block}.song b{display:block;overflow-wrap:anywhere}
+#pick{position:absolute;opacity:0;pointer-events:none}
+#link{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+#link .row{margin:6px 0 8px}#linkHits button{width:100%;justify-content:flex-start;text-align:left;margin-top:8px}
+#linkHits small,.song small{display:block;color:var(--dim)}
+</style>
+<header><h1>啱 Key</h1></header>
+<canvas id="show" aria-label="示範：歌詞放喺音階條上面，唱啱變綠，唱錯變紅"></canvas>
+<p>放一首歌入嚟，跟住音階條唱。唱啱係綠色，走音係紅色，仲會話你高咗定低咗幾多。</p>
+<label class="btn main" for="pick">揀首歌</label><input type="file" id="pick" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac">
+<p style="margin-top:10px"><small>首歌只會留喺你部機，我唔會錄低你把聲，亦唔會上傳。要有 MP3、M4A 或者 WAV 檔（Apple Music 下載嘅有版權鎖，用唔到）。</small></p>
+<div id="link">
+  <h2>得條連結</h2>
+  <div class="row"><input type="url" id="url" class="grow" placeholder="YouTube 或者 Spotify 連結" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="貼歌嘅連結"><button id="grab">攞歌</button></div>
+  <p id="linkMsg" class="msg" role="status"></p><div id="linkHits"></div>
+  <p><small>兩個平台都唔會畀聲音檔落嚟，所以貼連結會幫你搵到<strong>歌名同歌詞</strong>。有歌詞之後，你放首歌嘅檔案入嚟就會自動套上去。想一條連結直接唱，就要自己開個小伺服器（見說明）。</small></p>
+  <div class="row" style="margin-top:6px"><input type="url" id="srv" class="grow" placeholder="自己伺服器網址，冇就留空" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="伺服器網址"><button id="saveSrv">記住</button></div>
+</div>
+<button id="demo" style="width:100%;margin-top:18px">先試示範歌</button>
+<div id="songs" style="margin-top:26px"></div>
+</section>
+
+<section id="busy" hidden>
+<style>#bar{height:14px;border-radius:7px;background:var(--deep);overflow:hidden;margin:18px 0}#bar i{display:block;height:100%;width:0;background:var(--gold)}</style>
+<h2 id="busyName"></h2><div id="bar"><i></i></div><p id="busyText" role="status"></p>
+<p><small>唔好鎖屏或者轉去第二個 App，否則會停低。整好一次之後就會存底，下次即刻唱得。</small></p>
+<button id="cancel">取消</button>
+</section>
+
+<section id="ready" hidden>
+<style>
+#ready>div{border-top:1px solid var(--line);padding:18px 0}.key{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;text-align:center}.key button{font-size:28px;padding:0}.key b{font-size:26px;display:block;line-height:1.2}
+#hits button{width:100%;margin-top:8px;justify-content:flex-start;text-align:left}#words{height:150px;margin:8px 0}
+.msg{color:var(--gold)}
+</style>
+<button class="plain" data-home>返主頁</button>
+<h2 id="title" style="font-size:28px;overflow-wrap:anywhere"></h2><p id="best"><small></small></p>
+<button class="main" id="sing">開始唱</button>
+<p id="micMsg" class="msg" role="status" style="margin-top:10px"></p>
+<label class="row" style="min-height:44px"><input type="checkbox" id="phones" checked style="width:22px;height:22px;accent-color:var(--gold)"><span>我戴咗耳筒（計分準好多）</span></label>
+<div><h2>Key</h2><div class="key"><button id="down" aria-label="降半個音">−</button><span><b id="keyNow">原 Key</b><small id="keyHint"></small></span><button id="up" aria-label="升半個音">+</button></div>
+<button id="range" style="width:100%;margin-top:12px">試聲域，幫我揀 Key</button><p id="rangeMsg" role="status" style="margin-top:10px"></p></div>
+<div id="lyr"><h2>歌詞</h2><p id="lyrMsg" class="msg" role="status"></p>
+<div class="row"><input type="text" id="q" class="grow" placeholder="歌名 歌手" aria-label="搵歌詞"><button id="find">搵歌詞</button></div><div id="hits"></div>
+<p id="manual" hidden style="margin-top:12px"><a id="lrclib" target="_blank" rel="noopener">喺 LRCLIB 開返呢首歌嘅搜尋</a>。揀有時間（Synced）嗰款，複製之後貼入下面。</p>
+<textarea id="words" aria-label="歌詞" placeholder="喺度貼歌詞。有時間標記嘅 LRC 最準，淨係文字都得，會自動對返旋律。"></textarea>
+<button id="fit" style="width:100%">將歌詞放上音階條</button>
+<button id="tap" style="width:100%;margin-top:10px">歌詞對唔準？自己撳住對</button></div>
+<div><button id="del" class="plain" style="color:var(--bad)">刪除呢首歌</button></div>
+</section>
+
+<div id="play" hidden>
+<style>
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--deep);max-width:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#hud{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--bg)}#hud b{font-size:30px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}#off{flex:1;text-align:center;font-weight:900;font-size:19px}
+#stage{flex:1;min-height:0;width:100%;display:block}
+#text{background:var(--bg);padding:12px 16px 6px;text-align:center;min-height:98px}#now{font-size:26px;line-height:1.35;font-weight:900}#next{color:var(--dim);font-size:18px}
+#ctl{background:var(--bg);padding:6px 12px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#ctl button{padding:8px 4px}#ctl label{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:0 6px}
+#prog{height:4px;background:var(--panel)}#prog i{display:block;height:100%;background:var(--gold);width:0}
+#tapBtn{grid-column:1/-1;min-height:84px;font-size:20px}
+@media(orientation:landscape) and (max-height:500px){#text{min-height:0;padding:4px 16px}#now{font-size:20px}#next{display:none}#ctl{grid-template-columns:repeat(3,1fr) 2fr;padding-block:4px}#ctl label{grid-column:auto}#ctl button{min-height:44px}#hud{padding-block:4px}}
+</style>
+<div id="hud"><span><b id="score">0</b> <small id="unit">分</small></span><span id="off" role="status"></span><small id="clock"></small></div>
+<div id="prog"><i></i></div><canvas id="stage"></canvas>
+<div id="text"><div id="now"></div><div id="next"></div></div>
+<div id="ctl"><button id="tapBtn" class="main" hidden></button><button id="pause">暫停</button><button id="back">返上一句</button><button id="stop">完成</button><label for="guide">原唱<input type="range" id="guide" min="0" max="100" value="35"></label></div>
+</div>
+
+<section id="result" hidden>
+<style>#big{font-size:112px;line-height:1;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}.facts{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:14px 0 20px}.facts b{display:block;font-size:24px;line-height:1.2}#weak button{width:100%;display:block;text-align:left;margin-top:8px}#weak small{display:block}</style>
+<h2 id="rTitle"></h2><div><span id="big"></span> <small>分，滿分 100</small></div>
+<div class="facts" id="facts"></div>
+<button class="main" id="again">再唱一次</button>
+<div id="weak" style="margin-top:26px"></div>
+<p style="margin-top:20px"><button class="plain" id="toReady">改 Key 或者歌詞</button> <button class="plain" data-home>返主頁</button></p>
+</section>
+
+<script src="dsp.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), views = ['home', 'busy', 'ready', 'play', 'result'];
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('onkey.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('onkey.' + k, JSON.stringify(v)); } catch {} } };
+const flag = { get() { try { return sessionStorage.getItem('onkey.open'); } catch { return null; } }, set(v) { try { v ? sessionStorage.setItem('onkey.open', v) : sessionStorage.removeItem('onkey.open'); } catch {} } };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { ok: css('--ok'), bad: css('--bad'), ink: css('--ink'), dim: css('--dim'), gold: css('--gold'), deep: css('--deep') };
+const FONT = '"PingFang HK","Noto Sans HK",sans-serif', RATE = 44100;
+
+/* ---------- 你可以改嘅設定 ---------- */
+const LINK_SERVER = '';    // 起咗 server/ 入面嗰個小伺服器，就填佢嘅網址，例如 'https://sing.mydomain.com'
+const LYRICS_PROXY = '';   // 連唔到 LRCLIB 先要，填代理網址，例如 'https://xxx.workers.dev/?u='
+const MAX_SEC = 420;       // 最長幾秒。電話記憶體有限，七分鐘最穩陣
+
+let song = null, songs = [], view = 'home', pending = null;
+function go(v) { view = v; for (const x of views) $(x).hidden = x !== v; if (v !== 'play') scrollTo(0, 0); if (v === 'home') { flag.set(null); list(); demoLoop(); } }
+
+/* ---------- saved songs, on this device only ---------- */
+const mem = new Map(); let dbp = null;
+const db = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open('onkey', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('audio'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const tx = async (st, mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(st, mode), q = f(t.objectStore(st)); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); };
+const meta = s => { const { audio, shifted, ...m } = s; return m; };
+async function save(s, withAudio) { mem.set(s.id, s); try { if (withAudio) await tx('audio', 'readwrite', o => o.put(s.audio, s.id)); await tx('meta', 'readwrite', o => o.put(meta(s))); return true; } catch { return false; } }
+async function list() {
+  try { songs = await tx('meta', 'readonly', o => o.getAll()); } catch { songs = [...mem.values()]; }
+  songs = songs.filter(s => s.id !== 'demo').sort((a, b) => b.at - a.at); const box = $('songs'); box.replaceChildren();
+  if (songs.length) { const h = document.createElement('h2'); h.textContent = '我啲歌'; box.append(h); }
+  for (const s of songs) {
+    const d = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('small');
+    d.className = 'song'; n.textContent = s.name; i.textContent = mmss(s.dur) + (s.best ? `，最高 ${s.best} 分` : '') + (s.units.length ? '' : '，未有歌詞');
+    b.append(n, i); b.onclick = () => open(s.id); d.append(b); box.append(d);
+  }
+}
+async function open(id) {
+  let s = mem.get(id);
+  if (!s) try { s = await tx('meta', 'readonly', o => o.get(id)); if (s) { s.audio = await tx('audio', 'readonly', o => o.get(id)); mem.clear(); mem.set(id, s); } } catch {}
+  if (!s || !s.audio) return go('home'); song = s; showReady();
+}
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const pack = f => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) o[i] = Math.max(-1, Math.min(1, f[i])) * 32767; return o; };
+const unpack = i => { const o = new Float32Array(i.length); for (let k = 0; k < i.length; k++) o[k] = i[k] / 32767; return o; };
+
+/* ---------- worker ---------- */
+let W = null, wake = null;
+function work(q, move = []) {
+  W ||= new Worker('worker.js');
+  return new Promise((ok, no) => { W.onmessage = ({ data: d }) => { if (d.done) ok(d.done); else if (d.error) no(new Error(d.error)); else busy(d.progress, d.text); }; W.onerror = e => no(new Error(e.message || 'worker')); W.postMessage(q, move); });
+}
+function busy(p, t) { $('bar').firstElementChild.style.width = Math.round(p * 100) + '%'; $('busyText').textContent = `${t}，${Math.round(p * 100)}%`; }
+async function stayAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+const letSleep = () => { try { wake && wake.release(); } catch {} wake = null; };
+$('cancel').onclick = () => { W && W.terminate(); W = null; job++; letSleep(); go(song ? 'ready' : 'home'); };
+
+/* ---------- name and lyrics already inside the file ---------- */
+function tags(buf) {
+  const u = new Uint8Array(buf), out = {}, dec = (b, e) => new TextDecoder(['latin1', 'utf-16', 'utf-16be', 'utf-8'][e] || 'utf-8').decode(b).replace(/^\uFEFF/, '').replace(/\0+$/, '');
+  try {
+    if (u[0] === 73 && u[1] === 68 && u[2] === 51) {
+      const v = u[3], syn = i => u[i] << 21 | u[i + 1] << 14 | u[i + 2] << 7 | u[i + 3], big = i => (u[i] << 24 | u[i + 1] << 16 | u[i + 2] << 8 | u[i + 3]) >>> 0, end = 10 + syn(6); let p = 10;
+      if (v < 3) return out;
+      while (p + 10 < end && u[p]) {
+        const id = String.fromCharCode(...u.subarray(p, p + 4)), n = v === 4 ? syn(p + 4) : big(p + 4), b = u.subarray(p + 10, p + 10 + n), e = b[0]; p += 10 + n;
+        if (id === 'TIT2') out.title = dec(b.subarray(1), e); if (id === 'TPE1') out.artist = dec(b.subarray(1), e);
+        if (id === 'USLT') { let i = 4; const w = e === 1 || e === 2; while (i < b.length && (b[i] || (w && b[i + 1]))) i += w ? 2 : 1; out.lyrics = dec(b.subarray(i + (w ? 2 : 1)), e); }
+      }
+    } else if (String.fromCharCode(...u.subarray(4, 8)) === 'ftyp') {
+      const dv = new DataView(buf), walk = (a, b) => { while (a + 8 <= b) { let n = dv.getUint32(a); const k = String.fromCharCode(...u.subarray(a + 4, a + 8)); if (n < 8) break;
+        if (['moov', 'udta', 'ilst'].includes(k)) walk(a + 8, a + n); else if (k === 'meta') walk(a + 12, a + n);
+        else { const f = { '©nam': 'title', '©ART': 'artist', '©lyr': 'lyrics' }[k]; if (f) out[f] = new TextDecoder().decode(u.subarray(a + 24, a + n)); } a += n; } };
+      walk(0, u.length);
+    }
+  } catch {}
+  return out;
+}
+
+/* ---------- a new song ---------- */
+let job = 0;
+$('pick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ingest(f); };
+async function ingest(f, extra = {}) {
+  const me = ++job; song = null; go('busy'); $('busyName').textContent = extra.name || f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '); busy(0, '開緊個檔'); stayAwake();
+  try {
+    const raw = await f.arrayBuffer(), t = tags(raw);
+    let b; try { b = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(raw); } catch { throw new Error('format'); }
+    if (b.duration > MAX_SEC) throw new Error('long'); if (b.duration < 5) throw new Error('short'); if (me !== job) return;
+    const L = b.getChannelData(0).slice(), R = b.numberOfChannels > 1 ? b.getChannelData(1).slice() : L.slice(), dur = b.duration; b = null;
+    const r = await work({ do: 'split', L, R, rate: RATE }, [L.buffer, R.buffer]); if (me !== job) return;
+    const name = t.title ? t.title + (t.artist ? ' ' + t.artist : '') : (extra.name || f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
+    const text = t.lyrics || extra.text || (pending && Date.now() - pending.at < 36e5 ? pending.text : '') || ''; pending = null;   // 條連結嘅歌詞只用一次，唔會黐去下一首歌
+    const s = { id: 's' + Date.now(), name, dur, at: Date.now(), key: 0, midi: r.midi, en: r.en, hue: r.hue, text, units: [], lines: [], notes: [], best: 0,
+      src: t.lyrics ? '檔案入面帶嘅歌詞' : text ? '由條連結搵到嘅歌詞' : '', audio: { L: pack(r.L), R: pack(r.R), V: pack(r.voice) } };
+    await fit(s, text); if (me !== job) return;
+    if (s.notes.length < 5) throw new Error('voice');
+    song = s; const kept = await save(s, true); showReady(); if (!kept) $('lyrMsg').textContent = '部機唔夠位存低呢首歌，今次照唱得，閂咗就要再放。';
+    if (!s.units.length) find(true);
+  } catch (x) {
+    if (me !== job) return; console.error(x); W && W.terminate(); W = null;
+    $('busyText').textContent = { format: '開唔到呢個檔。試下 MP3、M4A 或者 WAV。如果係 Apple Music 下載嘅歌，有版權鎖，用唔到。', long: `太長喇，${Math.round(MAX_SEC / 60)} 分鐘以內先得（電話記憶體有限）。`, short: '太短喇，要有五秒以上。', voice: '搵唔到人聲。要用有人唱嘅原版，純音樂唔得。' }[x.message] || '整唔到呢首歌，部機可能唔夠記憶體。閂咗其他 App 再試一次。';
+  } finally { if (me === job) letSleep(); }
+}
+async function fit(s, text) {
+  let r = await work({ do: 'lyrics', text, midi: s.midi, en: s.en, hue: s.hue });
+  if (!r.units.length && /\[\d+:\d/.test(text)) {                 // 有時間標記但對唔上，就當淨文字再對一次
+    const plain = text.replace(/\[[^\]]*\]/g, '').replace(/<\d+:[\d.:]+>/g, '');
+    const r2 = await work({ do: 'lyrics', text: plain, midi: s.midi, en: s.en, hue: s.hue });
+    if (r2.units.length) r = { ...r2, timed: false };
+  }
+  s.text = text; s.units = r.units; s.lines = r.lines; s.notes = r.notes; s.timed = r.timed; return !r.failed && r.units.length > 0;
+}
+
+/* ---------- ready ---------- */
+function showReady() {
+  flag.set(song.id); go('ready'); $('title').textContent = song.name; $('best').firstElementChild.textContent = mmss(song.dur) + (song.best ? `，最高 ${song.best} 分` : '');
+  $('words').value = song.text; $('q').value = song.name; $('hits').replaceChildren(); $('manual').hidden = true; $('micMsg').textContent = '';
+  $('lyr').hidden = $('del').hidden = song.id === 'demo'; $('tap').hidden = !song.lines.length;
+  const src = song.src ? `來源：${song.src}。` : '';
+  $('lyrMsg').textContent = song.units.length
+    ? (song.timed ? src : `歌詞冇寫時間，係靠旋律自動對上去，可能有啲字唔準。${src}`)
+    : '未有歌詞。搵返或者貼上去，音階條先會有字。'; keyText(); rangeText();
+}
+const PITCH = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'], nameOf = m => PITCH[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+function span(s) { const a = []; for (const n of s.notes) if (!n.free) for (let i = 0; i < (n.e - n.s) * 20; i++) a.push(n.m); a.sort((x, y) => x - y); return a.length ? [a[Math.floor(a.length * .03)], a[Math.floor(a.length * .97)]] : [48, 72]; }
+function keyText() { const k = song.key, [a, b] = span(song); $('keyNow').textContent = k ? (k > 0 ? '升 ' : '降 ') + Math.abs(k) : '原 Key'; $('keyHint').textContent = `由 ${nameOf(a + k)} 去到 ${nameOf(b + k)}`; $('down').disabled = k <= -6; $('up').disabled = k >= 6; }
+const setKey = k => { song.key = Math.max(-6, Math.min(6, k)); song.shifted = null; keyText(); rangeText(); save(song); };
+$('down').onclick = () => setKey(song.key - 1); $('up').onclick = () => setKey(song.key + 1);
+// Fewest seconds outside the singer's range, in any octave, then the smallest change.
+function suggest(s, r) {
+  let best = 0, bc = 1e9;
+  for (let k = -6; k <= 6; k++) for (const o of [-24, -12, 0, 12, 24]) { let c = Math.abs(k) * .15 + (o ? .1 : 0); for (const n of s.notes) if (!n.free) { const m = n.m + k + o; c += (n.e - n.s) * Math.max(0, r[0] + 1 - m, m - r[1] + 1); } if (c < bc) { bc = c; best = k; } }
+  return best;
+}
+function rangeText() { const r = store.get('range'), p = $('rangeMsg'); p.replaceChildren(); if (!r) return;
+  const k = suggest(song, r), w = k ? (k > 0 ? '升 ' : '降 ') + Math.abs(k) : '原 Key'; p.append(`你嘅聲域大約 ${nameOf(r[0])} 至 ${nameOf(r[1])}，呢首歌建議用${w}。 `);
+  if (k !== song.key) { const b = document.createElement('button'); b.className = 'plain'; b.textContent = '用建議嘅 Key'; b.onclick = () => setKey(k); p.append(b); } }
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => go('home'));
+let sure = 0; $('del').onclick = async () => { if (Date.now() - sure > 4000) { sure = Date.now(); $('del').textContent = '再撳一次確認刪除'; setTimeout(() => $('del').textContent = '刪除呢首歌', 4000); return; } const id = song.id; mem.delete(id); try { await tx('meta', 'readwrite', o => o.delete(id)); await tx('audio', 'readwrite', o => o.delete(id)); } catch {} song = null; go('home'); };
+
+/* ---------- lyrics ---------- */
+async function useLyrics(text, hit) { go('busy'); $('busyName').textContent = song.name; busy(.9, '將歌詞對準每個音'); const s = song; let ok = false;
+  s.src = hit ? `LRCLIB，${hit.trackName}，${hit.artistName}` : '自己貼嘅歌詞';
+  try { ok = await fit(s, text); } catch {} save(s); showReady(); if (!ok) $('lyrMsg').textContent = '呢份歌詞對唔到呢首歌，檢查下係咪同一個版本。'; }
+$('fit').onclick = () => useLyrics($('words').value);
+const LYR = 'https://lrclib.net/api/search?q=';
+async function lrclib(q, dur = 0) {
+  const ask = async u => { const c = new AbortController(), k = setTimeout(() => c.abort(), 9000);
+    try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(k); } };
+  let a;
+  try { a = await ask(LYR + encodeURIComponent(q)); }
+  catch (e) { if (!LYRICS_PROXY) throw e; a = await ask(LYRICS_PROXY + encodeURIComponent(LYR + encodeURIComponent(q))); }
+  return (a || []).filter(x => x.syncedLyrics || x.plainLyrics)
+    .map(x => ({ ...x, off: Math.abs((+x.duration || 0) - dur) }))
+    .sort((x, y) => (!x.syncedLyrics - !y.syncedLyrics) || (dur ? x.off - y.off : 0)).slice(0, dur ? 6 : 12);
+}
+function hits(a, box, pick) {
+  box.replaceChildren();
+  for (const x of a) {
+    const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('small');
+    n.textContent = [x.trackName || x.name, x.artistName].filter(Boolean).join('，');
+    i.textContent = `${mmss(+x.duration || 0)}${x.syncedLyrics ? '，有時間標記' : '，淨係文字'}`;
+    b.append(n, i); b.onclick = () => pick(x); box.append(b);
+  }
+}
+let ask = 0;                                    // 每次搜尋一個號，舊嘅回應唔准蓋過新嘅
+async function find(auto) {
+  const q = $('q').value.trim(), s = song, me = ++ask; if (!q) return;
+  $('lyrMsg').textContent = '搵緊歌詞'; $('hits').replaceChildren(); $('lrclib').href = 'https://lrclib.net/search/' + encodeURIComponent(q);
+  try {
+    const a = await lrclib(q, s.dur);
+    if (me !== ask || song !== s || view !== 'ready') return; if (!a.length) { $('lyrMsg').textContent = '搵唔到。試下淨係打歌名，或者自己貼歌詞。'; $('manual').hidden = false; return; }
+    if (auto && a[0].syncedLyrics && a[0].off < 3) return useLyrics(a[0].syncedLyrics, a[0]);
+    $('lyrMsg').textContent = '揀返啱嘅版本：'; $('manual').hidden = false;
+    hits(a, $('hits'), x => useLyrics(x.syncedLyrics || x.plainLyrics, x));
+  } catch { if (me === ask && song === s) { $('lyrMsg').textContent = '連唔到歌詞庫（可能係網絡慢，或者網站封鎖咗）。可以自己複製貼落下面：'; $('manual').hidden = false; } }
+}
+$('find').onclick = () => find(false);
+
+/* ---------- a Spotify or YouTube link ---------- */
+const YT = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/|music\.youtube\.com\/watch\?(?:[^#]*&)?v=)([\w-]{11})/;
+const SP = /open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/;
+function readLink(u) {
+  const t = String(u || '').trim(), y = YT.exec(t);
+  if (y) return { site: 'youtube', url: 'https://www.youtube.com/watch?v=' + y[1] };
+  const p = SP.exec(t);
+  if (p) return { site: 'spotify', type: p[1], url: `https://open.spotify.com/${p[1]}/${p[2]}` };
+  return null;
+}
+const NOISE = /\s*[\(\[【（][^\)\]】）]{0,60}(official|video|audio|lyric|歌詞|歌词|mv|m\/v|4k|hd|remaster|visuali[sz]er|performance|live|cover|demo|翻唱|字幕)[^\)\]】）]{0,60}[\)\]】）]/gi;
+const TAIL = /[\s\-–—|｜（(\[【]*(?:official\s*(?:music\s*)?(?:video|mv|audio)|official|mv|m\/v|高畫質(?:mv)?|高清|4k|hd|字幕版?|lyric\s*video)[）)\]】]*\s*$/i;
+function tidy(t) {
+  let x = String(t || '').replace(NOISE, ' ')
+    .replace(/[（(\[【]([^）)\]】]*)[）)\]】]/g, (m, inner) => /[\p{L}\p{N}]/u.test(inner) ? ' ' + inner + ' ' : ' ')   // 括號入面有字就留字，淨係數字/符號就唔要
+    .replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 3; i++) { const y = x.replace(TAIL, '').replace(/[\s\-–—|｜]+$/, '').trim(); if (y === x || !y) break; x = y; }
+  return x;
+}
+const splitTitle = t => { const m = /^(.{2,40}?)\s*[-–—]\s*(.{1,90})$/.exec(t); return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: '', title: t }; };
+async function oembed(url) {
+  const ask = async u => { const c = new AbortController(), k = setTimeout(() => c.abort(), 8000);
+    try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(k); } };
+  const out = { title: '', artist: '' };
+  if (/youtu/.test(url)) {
+    let j = null;
+    try { j = await ask('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url)); } catch {}
+    if (!j || !j.title) j = await ask('https://noembed.com/embed?url=' + encodeURIComponent(url));   // YouTube 有時唔畀跨站讀，用呢個中轉
+    out.title = j.title || ''; out.artist = j.author_name || '';
+  } else {
+    const j = await ask('https://open.spotify.com/oembed?url=' + encodeURIComponent(url));
+    out.title = j.title || ''; out.artist = j.author_name || '';
+  }
+  return out;
+}
+$('url').onkeydown = e => { if (e.key === 'Enter') $('grab').click(); };
+$('grab').onclick = async () => {
+  const l = readLink($('url').value), msg = $('linkMsg'), box = $('linkHits');
+  box.replaceChildren();
+  if (!l) { msg.textContent = '睇唔出係邊首歌。要 YouTube 影片或者 Spotify 單曲嘅連結。'; return; }
+  if (l.site === 'spotify' && l.type !== 'track') { msg.textContent = '呢條係專輯或者清單。開入面其中一首歌，貼首歌嘅連結先得。'; return; }
+  $('grab').disabled = true; msg.textContent = '搵緊呢首歌係咩…';
+  try {
+    let t = { title: '', artist: '' };
+    try { t = await oembed(l.url); } catch {}
+    const name = tidy(t.title);
+    if (!name) { msg.textContent = '攞唔到歌名。你直接打歌名落去，再按「揀首歌」放檔案，我幫你搵歌詞。'; $('q').value = ''; return; }
+    const a = splitTitle(name); if (!a.artist && t.artist) a.artist = tidy(t.artist);
+    pending = { name: [a.title, a.artist].filter(Boolean).join(' '), text: '', at: Date.now(), url: l.url };
+    msg.textContent = `《${a.title}》${a.artist ? '，' + a.artist : ''}。搵緊歌詞…`;
+    let list = []; try { list = await lrclib([a.title, a.artist].filter(Boolean).join(' ')); } catch {}
+    if (!list.length) { try { list = await lrclib(a.title); } catch {} }
+    if (list.length) {
+      msg.textContent = `《${a.title}》${a.artist ? '，' + a.artist : ''}。揀返啱嘅版本，歌詞會自動套上你之後放嘅歌：`;
+      hits(list, box, x => {
+        pending.text = x.syncedLyrics || x.plainLyrics || ''; pending.name = `${x.trackName} ${x.artistName}`;
+        $('q').value = pending.name; box.replaceChildren();
+        msg.textContent = '歌詞攞到手。跟住撳上面「揀首歌」，放你嗰首 MP3／M4A，歌詞會自動貼上音階條。';
+      });
+    } else msg.textContent = `搵唔到《${a.title}》嘅歌詞。可以自己貼，或者放咗歌之後再按「搵歌詞」。`;
+    if (srv()) { msg.textContent = '搵緊首歌嘅聲音…'; try { await fromLink(l); } catch { msg.textContent = '伺服器攞唔到首歌嘅聲音，試下自己放檔案。'; } }
+  } catch { msg.textContent = '連唔到，試多次，或者直接放歌嘅檔案。'; }
+  finally { $('grab').disabled = false; }
+};
+const srv = () => (store.get('srv', '') || LINK_SERVER || '').replace(/\/+$/, '');
+$('srv').value = store.get('srv', '');
+$('saveSrv').onclick = () => { store.set('srv', $('srv').value.trim().replace(/\/+$/, '')); $('linkMsg').textContent = srv() ? '記住咗。以後貼連結就會直接試攞聲音。' : '清空咗，貼連結只會攞歌名同歌詞。'; };
+async function fromLink(l) {
+  if (!srv()) throw new Error('link');
+  const q = pending ? pending.name : '';
+  const r = await fetch(`${srv()}/audio?u=${encodeURIComponent(l.url)}&q=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error('link');
+  const blob = await r.blob(), name = (pending && pending.name) || '由連結攞到嘅歌';
+  await ingest(new File([blob], name + '.m4a', { type: blob.type || 'audio/mp4' }), { name, text: pending && pending.text });
+}
+
+/* ---------- microphone ---------- */
+let ctx = null, mic = null;
+async function audio() { ctx ||= new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') await ctx.resume(); }
+async function openMic() {
+  const clean = $('phones').checked; closeMic(); try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+  const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !clean, noiseSuppression: false, autoGainControl: false } });
+  const an = ctx.createAnalyser(), src = ctx.createMediaStreamSource(st); an.fftSize = 4096; src.connect(an); mic = { st, an, src, buf: new Float32Array(4096), last: [] };
+}
+function closeMic() { if (mic) { mic.st.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }
+function hear() {
+  if (!mic) return 0; mic.an.getFloatTimeDomainData(mic.buf); const x = decimate3(mic.buf), sr = ctx.sampleRate / 3, need = Math.ceil(sr * .04) + Math.ceil(sr / 72) + 4;
+  if (rms(x, x.length - need, need) < .004) { mic.last = []; return 0; }
+  const c = yin(x, x.length - need, sr, 1)[0]; if (!c || c[1] > .28) { mic.last = []; return 0; }
+  mic.last.push(c[0]); if (mic.last.length > 5) mic.last.shift(); return median(mic.last);
+}
+function micError(e) {
+  const u = location.href, insecure = !window.isSecureContext;
+  $('micMsg').textContent = e && e.name === 'NotFoundError' ? '搵唔到咪高峰。插返副有咪嘅耳筒再試。'
+    : insecure ? '呢個網址唔係 HTTPS，電話唔會畀你用咪。要用 https:// 開嘅網址。'
+    : '用唔到咪高峰。如果啱啱先批准咗，再撳一次「開始唱」。如果仲係唔得，閂咗個分頁再開過。';
+  if (!(e && e.name === 'NotFoundError')) { const c = document.createElement('button'); c.textContent = '複製呢頁條連結'; c.onclick = async () => { try { await navigator.clipboard.writeText(u); c.textContent = '複製咗，貼去 Safari 開'; } catch { c.textContent = u; } }; c.style.marginRight = '8px'; $('micMsg').append(document.createElement('br'), c); }
+  { const b = document.createElement('button'); b.id = 'listen'; b.textContent = '唔用咪，淨係聽'; b.onclick = () => start({ quiet: true }); $('micMsg').append(b); }
+}
+$('range').onclick = async () => {
+  const p = $('rangeMsg'), b = $('range'); try { await audio(); await openMic(); } catch (e) { p.textContent = ''; return micError(e); }
+  b.disabled = true; const got = [], t0 = performance.now();
+  const tick = () => { const s = (performance.now() - t0) / 1000, m = hear(); if (m) got.push(m); p.textContent = (s < 6 ? '用「呀」聲，慢慢唱到最低最舒服嘅音' : '而家慢慢唱到最高，唔好夾硬嚟') + `，仲有 ${Math.ceil(s < 6 ? 6 - s : 12 - s)} 秒。${m ? '聽到 ' + nameOf(m) : '未聽到聲'}`;
+    if (s < 12 && view === 'ready') return requestAnimationFrame(tick); closeMic(); b.disabled = false; got.sort((x, y) => x - y);
+    const lo = got[Math.floor(got.length * .06)], hi = got[Math.floor(got.length * .94)]; if (got.length < 90 || hi - lo < 5) { p.textContent = '聽得唔夠清楚，搵個靜啲嘅地方再試。'; return; } store.set('range', [lo, hi]); rangeText(); };
+  tick();
+};
+
+/* ---------- drawing ---------- */
+function bounds(notes, key) { const m = notes.map(n => n.m + key); let a = Math.min(...m) - 2.5, b = Math.max(...m) + 3.5; const g = Math.max(0, 14 - (b - a)) / 2; return [a - g, b + g]; }
+function speed(notes, w) { const d = notes.filter(n => n.w).map(n => n.e - n.s); return Math.max(w / 5.5, Math.min(w / 2.6, 30 / (d.length ? median(d) : .4))); }
+function fitCanvas(c) { const d = Math.min(3, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+// o: { notes, t, S, lag, key, verdict(i), lo, hi, heard }
+function draw(c, o) {
+  const [g, w, h] = fitCanvas(c); if (!w || !h) return; const px = speed(o.notes, w), X = t => w * .34 + (t - o.t) * px, Y = m => h - 14 - (m - o.lo) / (o.hi - o.lo) * (h - 34), bh = Math.max(9, Math.min(18, h / (o.hi - o.lo) * .72)), fs = Math.max(20, Math.min(28, w / 17));
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.textAlign = 'left';
+  g.strokeStyle = '#ffffff12'; g.lineWidth = 1; for (let m = Math.ceil(o.lo); m < o.hi; m++) if (m % 12 === 0 || m % 12 === 5) { g.beginPath(); g.moveTo(0, Y(m)); g.lineTo(w, Y(m)); g.stroke(); }
+  const seen = []; for (let i = 0; i < o.notes.length; i++) { const n = o.notes[i]; if (X(n.e) > -60 && X(n.s) < w + 10) seen.push(i); }
+  for (const i of seen) {
+    const n = o.notes[i], v = o.verdict(i), x = X(n.s), y = Y(n.m + o.key), ww = Math.max(6, (n.e - n.s) * px - 2), col = v ? v.ok ? C.ok : C.bad : C.ink, on = o.t >= n.s && o.t < n.e;
+    g.globalAlpha = n.free ? .22 : v ? .85 : on ? .8 : .42; g.fillStyle = col; g.beginPath(); g.roundRect(x, y - bh / 2, ww, bh, bh / 2); g.fill(); g.globalAlpha = 1;
+  }
+  const S = o.S; let from = S.t.length; while (from && S.t[from - 1] - o.lag > o.t - w / px) from--; let k = 0, px0 = null;
+  for (let i = from; i < S.t.length; i++) {
+    if (!S.m[i]) { px0 = null; continue; } const t = S.t[i] - o.lag; while (k < o.notes.length && o.notes[k].e <= t) k++; const n = o.notes[k], inN = n && n.s <= t;
+    let near = n; if (!inN && k && n && t - o.notes[k - 1].e < n.s - t) near = o.notes[k - 1]; const base = (near || o.notes[o.notes.length - 1]).m + o.key, d = fold(S.m[i] - base), x = X(t), y = Math.max(5, Math.min(h - 5, Y(base + d)));
+    if (px0 && Math.abs(px0[1] - y) < h * .3) { g.beginPath(); g.moveTo(...px0); g.lineTo(x, y); g.strokeStyle = inN ? Math.abs(d) <= RIGHT ? C.ok : C.bad : C.dim; g.lineWidth = 5; g.stroke(); } px0 = [x, y];
+  }
+  let end = -99; g.lineWidth = 5; g.strokeStyle = C.deep;
+  for (const i of seen) {
+    const n = o.notes[i], v = o.verdict(i), x = X(n.s), y = Y(n.m + o.key);
+    if (n.w) { let f = fs; g.font = `900 ${f}px ${FONT}`; g.textBaseline = 'bottom'; g.fillStyle = v ? v.ok ? C.ok : C.bad : C.ink; g.strokeText(n.w, x, y - bh / 2 - 1); g.fillText(n.w, x, y - bh / 2 - 1); }
+    if (v && !v.ok && v.dev !== null && x > end) { const s = (v.dev > 0 ? '▲' : '▼') + Math.abs(v.dev).toFixed(1); g.font = `700 14px ${FONT}`; g.textBaseline = 'top'; g.fillStyle = C.bad; g.strokeText(s, x, y + bh / 2 + 2); g.fillText(s, x, y + bh / 2 + 2); end = x + g.measureText(s).width + 4; }
+  }
+  g.fillStyle = C.gold; g.fillRect(w * .34 - 1, 0, 2, h);
+}
+
+/* ---------- singing ---------- */
+let P = null;
+async function prepare() {
+  if (song.shifted && song.shifted.key === song.key) return; const a = song.audio; let c = [unpack(a.L), unpack(a.R), unpack(a.V)];
+  if (song.key) { go('busy'); $('busyName').textContent = song.name; c = await work({ do: 'shift', chs: c, semis: song.key }, c.map(x => x.buffer)); }
+  const M = ctx.createBuffer(2, c[0].length, RATE), V = ctx.createBuffer(1, c[2].length, RATE); M.copyToChannel(c[0], 0); M.copyToChannel(c[1], 1); V.copyToChannel(c[2], 0); song.shifted = { key: song.key, M, V };
+}
+async function start({ quiet = false, from = 0, tap = false } = {}) {
+  try { await audio(); if (!quiet) await openMic(); } catch (e) { if (view !== 'ready') showReady(); return micError(e); }
+  try { await prepare(); } catch (e) { console.error(e); W && W.terminate(); W = null; letSleep(); showReady(); $('micMsg').textContent = '轉 Key 失敗，部機可能唔夠記憶體。試下唔轉 Key，或者閂咗其他 App。'; return; }
+  stayAwake(); const n = song.notes; let [lo, hi] = bounds(n.filter(x => !x.free).length ? n.filter(x => !x.free) : n, song.key);
+  P = { t: from, run: false, S: { t: [], m: [] }, lag: store.get('lag', .12), quiet, tap: tap ? [] : null, lo, hi, done: n.map(() => null), lagAt: 0, line: -2, heard: false };
+  $('guide').value = tap ? 100 : store.get('guide', 35); $('tapBtn').hidden = !tap; $('score').textContent = quiet ? '試聽' : '0'; $('unit').hidden = quiet; $('off').textContent = ''; $('pause').textContent = '暫停'; go('play'); tapText(); run();
+}
+const pos = () => P.run ? P.t + ctx.currentTime - P.t0 : P.t;
+function run() {
+  const g = P.gain = ctx.createGain(); g.gain.value = $('guide').value / 100; g.connect(ctx.destination); P.src = [ctx.createBufferSource(), ctx.createBufferSource()]; P.src[0].buffer = song.shifted.M; P.src[1].buffer = song.shifted.V; P.src[0].connect(ctx.destination); P.src[1].connect(g);
+  P.t0 = ctx.currentTime + .06; P.src.forEach(s => s.start(P.t0, Math.max(0, P.t))); P.run = true; requestAnimationFrame(frame);
+}
+function halt() { if (!P || !P.run) return; P.t = pos(); P.run = false; P.src.forEach(s => { try { s.stop(); } catch {} s.disconnect(); }); }
+function seek(t) { const was = P.run; halt(); P.t = Math.max(0, t); let k = P.S.t.length; while (k && P.S.t[k - 1] >= P.t) k--; P.S.t.length = P.S.m.length = k; song.notes.forEach((n, i) => { if (n.e > P.t) P.done[i] = null; }); P.line = -2; if (was) run(); else paint(); }
+function verdict(i) {                                    // settled once the note has passed
+  const n = song.notes[i]; if (P.quiet || n.free || P.done[i]) return P.done[i]; const now = pos() - P.lag;
+  if (now < n.s + .1) return null; const v = judge(n, P.S, P.lag, song.key); if (now > n.e + .05) return P.done[i] = v; return v.dev === null ? null : v;
+}
+function tally() { let a = 0, b = 0; song.notes.forEach((n, i) => { const v = P.done[i]; if (v && !n.free) { b += n.e - n.s; a += v.credit * (n.e - n.s); } }); return b ? a / b * 100 : 0; }
+let beat = 0;
+function frame() {
+  if (!P || !P.run || view !== 'play') return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});     // 傾完電話返嚟，iOS 會靜咗個聲
+  const t = pos();
+  if (t >= song.dur - .05) return P.tap ? endTap() : finish();
+  if (!P.quiet && t > 0) { const m = hear(); P.S.t.push(t); P.S.m.push(m); if (m) P.heard = true;
+    if (t - P.lagAt > 4) { P.lagAt = t; const l = findLag(song.notes, P.S, song.key, P.lag); if (l !== P.lag) { P.lag = l; store.set('lag', l); P.done.fill(null); } } }
+  paint(); requestAnimationFrame(frame);
+}
+function paint() {
+  const t = pos(); draw($('stage'), { notes: song.notes, t, S: P.S, lag: P.lag, key: song.key, verdict, lo: P.lo, hi: P.hi });
+  if (++beat % 6 && P.run) return; for (let i = 0; i < song.notes.length && song.notes[i].e < t; i++) verdict(i);
+  $('prog').firstElementChild.style.width = t / song.dur * 100 + '%'; $('clock').textContent = mmss(Math.max(0, song.dur - t)); $('score').textContent = P.quiet ? '試聽' : Math.round(tally());
+  if (!P.quiet) { const i = song.notes.findIndex(n => !n.free && t - P.lag >= n.s && t - P.lag < n.e), m = P.S.m[P.S.m.length - 1], o = $('off');
+    if (i >= 0 && m) { const d = fold(m - song.notes[i].m - song.key); o.textContent = Math.abs(d) <= RIGHT ? '啱音' : `${d > 0 ? '高咗' : '低咗'} ${Math.abs(d).toFixed(1)} 個半音`; o.style.color = Math.abs(d) <= RIGHT ? C.ok : C.bad; }
+    else if (t > 15 && !P.heard) { o.textContent = '聽唔到你把聲'; o.style.color = C.gold; } else if (i < 0) o.textContent = ''; }
+  words(t);
+}
+function words(t) {
+  const U = song.units; if (!U.length) { $('now').textContent = ''; $('next').textContent = P.line === -2 ? '未有歌詞，跟住音階條哼住先' : $('next').textContent; return; }
+  let li = 0; for (const u of U) { if (u.s - 1.6 <= t || u.li === li && u.s <= t) li = u.li; else break; } const cur = U.findLast(u => u.s <= t); if (cur && cur.li < li && t < cur.e - .1) li = cur.li;
+  if (P.line !== li) { P.line = li; $('now').replaceChildren(...spans(li)); $('next').textContent = song.lines[li + 1] || ''; }
+  for (const e of $('now').children) if (e.dataset.u) { const i = +e.dataset.u, u = U[i], ns = song.notes.map((n, k) => n.u === i ? P.done[k] || (t >= n.s ? verdict(k) : null) : null).filter(Boolean); e.style.color = t < u.s ? C.ink : P.quiet || !ns.length ? C.gold : ns.filter(v => v.ok).length * 2 >= ns.length ? C.ok : C.bad; }
+}
+function spans(li) { const out = []; let rest = song.lines[li]; song.units.forEach((u, i) => { if (u.li !== li) return; const at = rest.indexOf(u.w); if (at > 0) out.push(document.createTextNode(rest.slice(0, at))); const e = document.createElement('span'); e.textContent = u.w; e.dataset.u = i; out.push(e); rest = rest.slice(at + u.w.length); }); out.push(document.createTextNode(rest)); return out; }
+$('sing').onclick = () => start(); $('again').onclick = () => start(); $('toReady').onclick = () => showReady();
+$('pause').onclick = () => { if (P.run) { halt(); $('pause').textContent = '繼續'; } else { $('pause').textContent = '暫停'; run(); } };
+$('back').onclick = () => { const t = pos(); if (P.tap) return; const ls = song.units.filter((u, i, a) => !i || a[i - 1].li !== u.li).map(u => u.s), p = ls.filter(s => s < t - 2.5).pop(); seek(p === undefined ? (ls.length ? Math.max(0, ls[0] - 2) : t - 8) : p - 1.2); };
+$('stop').onclick = () => P.tap ? endTap() : finish();
+$('guide').oninput = e => { if (P && P.gain) P.gain.gain.value = e.target.value / 100; if (!P.tap) store.set('guide', +e.target.value); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (P && P.run) { halt(); $('pause').textContent = '繼續'; } }
+  else if (view === 'play' || view === 'busy') stayAwake();      // iOS 返嚟要重新攞過
+});
+
+/* ---------- marking the lines by hand ---------- */
+$('tap').onclick = () => start({ quiet: true, tap: true });
+const tapText = () => { if (P.tap) $('tapBtn').textContent = P.tap.length < song.lines.length ? `一唱到就撳：${song.lines[P.tap.length]}` : '全部對晒，撳完成'; };
+$('tapBtn').onclick = () => { if (P.tap.length < song.lines.length) { P.tap.push(Math.max(0, pos() - .15)); tapText(); } if (P.tap.length === song.lines.length) endTap(); };
+function endTap() { halt(); letSleep(); const a = P.tap; P = null; if (!a.length) return showReady(); useLyrics(song.lines.slice(0, a.length).map((l, i) => `[${String(Math.floor(a[i] / 60)).padStart(2, '0')}:${(a[i] % 60).toFixed(2).padStart(5, '0')}]${l}`).join('\n')); }
+
+/* ---------- result ---------- */
+function finish() {
+  halt(); letSleep(); closeMic(); const t = P.t; if (P.quiet) { P = null; return showReady(); }
+  P.lag = findLag(song.notes, P.S, song.key, P.lag); P.done.fill(null); song.notes.forEach((n, i) => { if (!n.free && n.e < t) P.done[i] = judge(n, P.S, P.lag, song.key); });
+  const D = song.notes.map((n, i) => ({ n, v: P.done[i] })).filter(x => x.v), score = Math.round(tally()), dev = D.filter(x => x.v.dev !== null), avg = dev.length ? dev.reduce((a, x) => a + Math.abs(x.v.dev), 0) / dev.length : null, lean = dev.length ? median(dev.map(x => x.v.dev)) : 0;
+  const whole = t > song.dur * .8; if (whole && score > song.best) song.best = score; save(song);
+  $('rTitle').textContent = song.name; $('big').textContent = score; $('facts').replaceChildren();
+  const fact = (k, v) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); b.textContent = v; s.textContent = k; d.append(b, s); $('facts').append(d); };
+  fact('唱啱嘅音', D.length ? `${D.filter(x => x.v.ok).length} / ${D.length}` : '未有'); fact('平均偏離', avg === null ? '未有' : avg.toFixed(1) + ' 個半音'); fact('整體傾向', !dev.length ? '未有' : Math.abs(lean) < .15 ? '企得穩' : lean > 0 ? '偏高' : '偏低'); fact('今次用嘅 Key', song.key ? (song.key > 0 ? '升 ' : '降 ') + Math.abs(song.key) : '原 Key');
+  const L = song.lines.map((text, li) => { let a = 0, b = 0; for (const { n, v } of D) if (n.u >= 0 && song.units[n.u].li === li) { b += n.e - n.s; a += v.credit * (n.e - n.s); } return { text, li, s: b ? a / b * 100 : 101 }; }).filter(x => x.s < 80).sort((x, y) => x.s - y.s).slice(0, 3), box = $('weak'); box.replaceChildren();
+  if (L.length) { const h = document.createElement('h2'); h.textContent = '最值得練返嘅句子'; box.append(h); }
+  for (const x of L) { const b = document.createElement('button'), s = document.createElement('small'); b.textContent = x.text; s.textContent = `${Math.round(x.s)} 分，撳呢度由呢句開始唱`; b.append(s); b.onclick = () => start({ from: Math.max(0, song.units.find(u => u.li === x.li).s - 2) }); box.append(b); }
+  go('result');
+}
+
+/* ---------- demo song: tune, words and sound are made here ---------- */
+const TUNE = [['今', 64, .5], ['晚', 67, .5], ['風', 69, .5], ['好', 67, .5], ['涼', 64, 1], 0, ['我', 64, .5], ['行', 62, .5], ['到', 64, .5], ['海', 67, .5], ['旁', 62, 1], 0, ['條', 60, .5], ['街', 67, .5], ['啲', 67, .5], ['燈', 69, .5], ['光', 72, 1], 0, ['陪', 64, .5], ['我', 65, .5], ['慢', 62, .5], ['慢', 62, .5], ['唱', 60, 1.4]];
+const demoSong = (() => {
+  const units = [], notes = [], lines = ['']; let t = 2.4; for (const x of TUNE) { if (!x) { lines.push(''); t += 1; continue; } const [w, m, d] = x; notes.push({ s: t, e: t + d - .05, m: m - 5, u: units.length, w }); units.push({ w, li: lines.length - 1, s: t, e: t + d }); lines[lines.length - 1] += w; t += d; }
+  return { id: 'demo', name: '示範歌：海旁', dur: t + 1.2, at: 0, key: 0, midi: null, en: null, text: '', timed: true, units, lines, notes, best: 0 };
+})();
+function demoAudio(s) {
+  const n = Math.ceil(s.dur * RATE), V = new Float32Array(n), L = new Float32Array(n), R = new Float32Array(n), hz = m => 440 * 2 ** ((m - 69) / 12); let ph = 0;
+  for (const x of s.notes) for (let i = Math.floor(x.s * RATE); i < x.e * RATE; i++) { const t = i / RATE - x.s, left = x.e - i / RATE, f = hz(x.m + .18 * Math.sin(34 * t) * Math.min(1, t * 3)); ph += 2 * Math.PI * f / RATE; let v = 0; for (let h = 1; h < 9; h++) v += Math.sin(h * ph) / h * (1 + 1.6 * Math.exp(-(((h * f - 700) / 260) ** 2))); V[i] = v * .13 * Math.min(1, t * 40, left * 30); }
+  const chords = [[48, 55, 64], [45, 52, 60], [41, 53, 57], [43, 50, 59]]; for (let b = 0, k = 0; b < s.dur; b += .5, k++) { const c = chords[Math.floor(Math.max(0, b - 2.4) / 4) % 4], m = c[[0, 1, 2, 1][k % 4]] - 5, f = hz(m + (k % 4 ? 12 : 0)), o = Math.floor(b * RATE); for (let i = 0; i < RATE * 1.4 && o + i < n; i++) { const e = Math.exp(-i / RATE * 3.2) * Math.min(1, i / 200), v = (Math.sin(2 * Math.PI * f * i / RATE) + .4 * Math.sin(4 * Math.PI * f * i / RATE)) * e * .16; L[o + i] += v * (k % 2 ? .7 : 1); R[o + i] += v * (k % 2 ? 1 : .7); } }
+  return { L: pack(L), R: pack(R), V: pack(V) };
+}
+$('demo').onclick = () => { song = demoSong; song.audio ||= demoAudio(song); mem.set('demo', song); showReady(); };
+
+// The picture on the front page is the real display, with a made-up singer.
+function demoLoop() {
+  const s = demoSong, S = { t: [], m: [] }, [lo, hi] = bounds(s.notes, 0), slip = { 3: 1.2, 8: -.9, 15: 1.4 };
+  for (let t = 0; t < s.dur; t += .02) { const i = s.notes.findIndex(n => t >= n.s && t < n.e); S.t.push(t); S.m.push(i < 0 ? 0 : s.notes[i].m + (slip[i] || 0) + .16 * Math.sin(t * 33) - .9 * Math.exp(-(t - s.notes[i].s) * 30)); }
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, t0 = performance.now() - 4700, V = s.notes.map(n => judge(n, S, 0, 0));
+  const tick = () => { if (view !== 'home') return; const t = still ? 6.2 : (performance.now() - t0) / 1000 % s.dur; let k = Math.ceil(t / .02); draw($('show'), { notes: s.notes, t, S: { t: S.t.slice(0, k), m: S.m.slice(0, k) }, lag: 0, key: 0, lo, hi, verdict: i => s.notes[i].e < t || t > s.notes[i].s + .15 ? V[i] : null }); if (!still) requestAnimationFrame(tick); };
+  tick(); if (still) document.fonts && document.fonts.ready.then(tick);
+}
+const last = flag.get(); go('home'); if (last === 'demo') $('demo').click(); else if (last) open(last);
+window.onkey = { get song() { return song; }, get P() { return P; }, work, suggest, span };
+}
+</script></body></html>
